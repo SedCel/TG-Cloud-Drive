@@ -1,0 +1,10 @@
+config.json
+*.session
+*.session-journal
+*.db
+tg_index.db
+
+__pycache__/
+*.pyc
+.venv/
+venv/

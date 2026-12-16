@@ -1,0 +1,3 @@
+telethon>=1.46.0
+wsgidav>=4.4.1
+cheroot>=11.1.2
