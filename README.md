@@ -91,6 +91,18 @@ The script checks that the channel is accessible. If the id is wrong, it prints 
 2. Enter the path `http://127.0.0.1:58080`.
 3. Done: folders and files are available like a normal drive.
 
+### If Explorer cannot upload a large file
+
+The built-in Windows WebDAV client limits file sizes. Its default limit is usually about 50 MB; it can be raised to the DWORD maximum of 4,294,967,295 bytes. Run PowerShell as Administrator and execute:
+
+```powershell
+New-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\WebClient\Parameters' -Name FileSizeLimitInBytes -PropertyType DWord -Value 4294967295 -Force
+```
+
+Restart Windows to apply the setting. A file exactly 4 GiB (4,294,967,296 bytes) or larger still exceeds the WebClient limit; use another WebDAV client or upload separate smaller files.
+
+If the server log shows `PUT ... length=0`, Windows did not send the file contents. TG Drive splits files only after receiving the data, so it cannot work around the Windows client limit.
+
 You can also open the address in a browser — there is a simple page with the file list.
 
 ## Project files

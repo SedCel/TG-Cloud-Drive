@@ -568,6 +568,7 @@ class TGFile(DAVNonCollection):
                 return
             conn.execute("DELETE FROM items WHERE path = ?", (self.clean_path,))
             to_delete = unowned_locked(parse_msg_ids(row[0]))
+        self.remove_all_locks(recursive=True)
         delete_msgs(to_delete)
 
     def copy_move_single(self, dest_path, *, is_move):
@@ -713,6 +714,7 @@ class TGFolder(DAVCollection):
         with transaction():
             candidates = delete_subtree_locked(self.clean_path)
             to_delete = unowned_locked(candidates)
+        self.remove_all_locks(recursive=True)
         delete_msgs(to_delete)
 
     def copy_move_single(self, dest_path, *, is_move):
