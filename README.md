@@ -50,11 +50,28 @@ The `config.json` file (see `config.example.json` — copy it to `config.json` a
   "api_id": 123456,
   "api_hash": "your_api_hash",
   "channel_id": -1000000000000,
-  "port": 58080
+  "port": 58080,
+  "use_tgws_proxy": false,
+  "tgws_host": "127.0.0.1",
+  "tgws_port": 1443,
+  "tgws_secret": "your_tgws_proxy_secret"
 }
 ```
 
 The `port` field is optional. If it is missing, port 58080 is used. If you change the port, connect the drive in Explorer by the new address, for example `http://127.0.0.1:58081`.
+
+## Working without a VPN via TG WS Proxy
+
+The script can connect to Telegram through the local [TG WS Proxy](https://github.com/Flowseal/tg-ws-proxy) (MTProto over WebSocket). No VPN is needed.
+
+1. Install and start TG WS Proxy.
+2. In `config.json`, set `"use_tgws_proxy": true` and enter the values from TG WS Proxy (shown in its settings or log):
+   - `tgws_host` — proxy host, usually `127.0.0.1`;
+   - `tgws_port` — proxy port, for example `1443` or your custom port;
+   - `tgws_secret` — the `secret` value from TG WS Proxy (32 hex characters).
+3. Start the drive. If TG WS Proxy is not running, the script exits with a clear error.
+
+With `"use_tgws_proxy": false` (or without this field), the proxy is not used and the script connects directly.
 
 You can get your own `api_id` and `api_hash` at https://my.telegram.org (section API development tools). `channel_id` is the channel id you can see in a link like `https://web.telegram.org/a/#-100...` or in your chat list.
 

@@ -50,11 +50,28 @@
   "api_id": 123456,
   "api_hash": "твой_api_hash",
   "channel_id": -1000000000000,
-  "port": 58080
+  "port": 58080,
+  "use_tgws_proxy": false,
+  "tgws_host": "127.0.0.1",
+  "tgws_port": 1443,
+  "tgws_secret": "твой_секрет_tg_ws_proxy"
 }
 ```
 
 Поле `port` необязательное. Если его нет, используется порт 58080. Если поменяешь порт, подключай диск в проводнике по новому адресу, например `http://127.0.0.1:58081`.
+
+## Работа без VPN через TG WS Proxy
+
+Скрипт умеет подключаться к Telegram через локальный [TG WS Proxy](https://github.com/Flowseal/tg-ws-proxy) (MTProto поверх WebSocket). VPN при этом не нужен.
+
+1. Установи и запусти TG WS Proxy.
+2. В `config.json` поставь `"use_tgws_proxy": true` и впиши данные из TG WS Proxy (их видно в настройках или логе TG WS Proxy):
+   - `tgws_host` — адрес прокси, обычно `127.0.0.1`;
+   - `tgws_port` — порт прокси, например `1443` или твой порт;
+   - `tgws_secret` — значение `secret` из TG WS Proxy (32 hex-символа).
+3. Запусти диск. Если TG WS Proxy не запущен, скрипт завершится с понятной ошибкой.
+
+При `"use_tgws_proxy": false` (или без этого поля) прокси не используется, скрипт подключается напрямую.
 
 Свои `api_id` и `api_hash` можно получить на https://my.telegram.org (раздел API development tools). `channel_id` — это id канала, который видно в ссылке `https://web.telegram.org/a/#-100...` или в списке чатов.
 

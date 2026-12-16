@@ -1,6 +1,11 @@
 {
   "api_id": 123456,
-  "api_hash": "твой_api_hash",
+  "api_hash": "your_api_hash",
   "channel_id": -1000000000000,
-  "port": 58080
+  "port": 58080,
+  
+  "use_tgws_proxy": false,
+  "tgws_host": "127.0.0.1",
+  "tgws_port": 1443,
+  "tgws_secret": "your_tgws_proxy_secret"
 }

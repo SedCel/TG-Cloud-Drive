@@ -2,13 +2,16 @@ import os
 import io
 import json
 import time
+import socket
 import asyncio
 import hashlib
 import sqlite3
 import tempfile
+import warnings
 import threading
 from contextlib import contextmanager
 from telethon import TelegramClient
+from telethon.network.connection import ConnectionTcpMTProxyRandomizedIntermediate
 from telethon.tl.types import DocumentAttributeFilename
 from wsgidav.wsgidav_app import WsgiDAVApp
 from wsgidav.dav_provider import DAVProvider, DAVCollection, DAVNonCollection
@@ -106,6 +109,62 @@ def load_port():
         raise RuntimeError(f"Port {port} is out of range 1..65535.")
     return port
 
+def _normalize_proxy_host(host):
+    host = str(host or "127.0.0.1").strip()
+    if host in ("", "0.0.0.0"):
+        return "127.0.0.1"
+    if host == "::":
+        return "::1"
+    return host
+
+def _valid_proxy_secret(secret):
+    if isinstance(secret, (int, float)) or not isinstance(secret, str):
+        return False
+    value = secret.strip()
+    if not value:
+        return False
+    if value[:2].lower() in ("dd", "ee"):
+        value = value[2:]
+    try:
+        return len(bytes.fromhex(value)) >= 16
+    except ValueError:
+        return False
+
+def _make_proxy(host, port, secret):
+    host = _normalize_proxy_host(host)
+    try:
+        port = int(port)
+    except (TypeError, ValueError):
+        raise RuntimeError(f"Proxy port must be a number, got {port!r} (config.json: \"tgws_port\").")
+    if not (1 <= port <= 65535):
+        raise RuntimeError(f"Proxy port {port} is out of range 1..65535.")
+    if not _valid_proxy_secret(secret):
+        raise RuntimeError("Invalid proxy secret: expected a 32-character hex string (tgws_secret from TG WS Proxy).")
+    return {"host": host, "port": port, "secret": secret.strip()}
+
+def load_proxy():
+    cfg = _read_config_file()
+    enabled = cfg.get("use_tgws_proxy", False)
+    if isinstance(enabled, str):
+        enabled = enabled.strip().lower() in ("true", "1", "yes", "on")
+    if enabled is not True:
+        return None
+    port = cfg.get("tgws_port")
+    secret = cfg.get("tgws_secret")
+    if port in (None, "") or secret in (None, ""):
+        raise RuntimeError(
+            "use_tgws_proxy is enabled, but tgws_port or tgws_secret is missing. "
+            "Set tgws_host, tgws_port and tgws_secret from TG WS Proxy in config.json."
+        )
+    return _make_proxy(cfg.get("tgws_host", "127.0.0.1"), port, secret)
+
+def proxy_reachable(host, port, timeout=0.5):
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
 def load_config():
     cfg = _read_config_file()
 
@@ -162,10 +221,32 @@ def connect_telegram():
     global loop, client, API_ID, API_HASH, CHANNEL, PORT
     API_ID, API_HASH, CHANNEL = load_config()
     PORT = load_port()
+    proxy = load_proxy()
+    if proxy is not None and not proxy_reachable(proxy["host"], proxy["port"]):
+        raise RuntimeError(
+            f"TG WS Proxy is not running on {proxy['host']}:{proxy['port']}. "
+            "Start TG WS Proxy or check tgws_host/tgws_port in config.json."
+        )
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    print("Connecting to Telegram...")
-    client = TelegramClient(SESSION_NAME, API_ID, API_HASH, loop=loop)
+    if proxy is not None:
+        print(f"Connecting to Telegram via TG WS Proxy {proxy['host']}:{proxy['port']}...")
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore",
+                message="proxy argument will be ignored because python-socks is not installed",
+            )
+            client = TelegramClient(
+                SESSION_NAME,
+                API_ID,
+                API_HASH,
+                loop=loop,
+                connection=ConnectionTcpMTProxyRandomizedIntermediate,
+                proxy=(proxy["host"], proxy["port"], proxy["secret"]),
+            )
+    else:
+        print("Connecting to Telegram...")
+        client = TelegramClient(SESSION_NAME, API_ID, API_HASH, loop=loop)
     loop.run_until_complete(init_tg())
 
 def start_tg():
